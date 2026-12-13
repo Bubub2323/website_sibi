@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#030303">
+  <meta name="description" content="Latih 24 huruf statis SIBI lewat kamera. Pengenalan berlangsung di perangkatmu.">
+  <title>SIBI — Ruang Eksplorasi</title>
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./assets/vision.js"></script>
+  <script defer src="./assets/hand-assets.js"></script>
+  <script defer src="./model-sibi.js"></script>
+  <script defer src="./sibi.js"></script>
+  <script defer src="./kamera.js"></script>
+</head>
+<body>
+  <header>
+    <a class="wordmark" href="#coba" aria-label="SIBI">sibi.</a>
+    <button type="button" class="glass" data-guide>Panduan SIBI</button>
+  </header>
+  <main id="coba">
+    <div class="intro">
+      <div>
+        <p class="eyebrow">Ruang eksplorasi</p>
+        <h1>Mulai dengan satu huruf.</h1>
+      </div>
+      <p>Tunjukkan satu tangan ke kamera. Tahan isyarat sebentar sampai hurufnya muncul.</p>
+    </div>
+    <div class="camera-grid">
+      <section aria-label="Kamera">
+        <div class="stage">
+          <video id="camera" playsinline muted aria-label="Pratinjau kamera"></video>
+          <div id="placeholder">
+            <svg width="56" height="56" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V6a2 2 0 0 1 4 0v6-8a2 2 0 0 1 4 0v8-6a2 2 0 0 1 4 0v10c0 5-3 7-7 7-3 0-5-2-7-5l-3-4c-2-3 1-5 3-3l2 2Z"/></svg>
+            <span>Ruang untuk isyaratmu</span>
+          </div>
+          <i></i><i></i><i></i><i></i>
+          <span id="badge">Pratinjau kamera</span>
+        </div>
+        <div class="controls">
+          <button id="start" disabled>
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="13" rx="3"/><path d="m16 10 5-3v11l-5-3"/></svg>
+            <span id="start-label">Memuat model…</span>
+          </button>
+          <button id="stop" class="glass" disabled>Hentikan</button>
+          <label><input type="checkbox" id="mirror"> Balik kiri–kanan untuk model</label>
+        </div>
+        <p id="status" role="status">Menyiapkan pengenalan huruf…</p>
+        <noscript>Aktifkan JavaScript untuk menjalankan pengenalan huruf.</noscript>
+      </section>
+      <aside aria-label="Hasil pengenalan">
+        <p class="eyebrow">Hasil pengenalan</p>
+        <div class="result" aria-live="polite" aria-atomic="true">
+          <span id="letter">—</span>
+          <p id="hint">Belum ada prediksi</p>
+        </div>
+        <div class="details">
+          <div id="tips">
+            <h2>24 huruf statis</h2>
+            <p>Pastikan semua jari dan pergelangan terlihat jelas. Gunakan latar sederhana dan cahaya dari depan.</p>
+          </div>
+          <div id="ranking" hidden>
+            <h2>Skor kandidat</h2>
+            <ol id="scores"></ol>
+          </div>
+          <button class="link" data-guide>Baca panduan</button>
+        </div>
+      </aside>
+    </div>
+  </main>
+  <footer>
+    <span class="wordmark">sibi.</span>
+    <span>Video diproses di perangkatmu tanpa diunggah.</span>
+    <a href="#coba">Kembali ke atas</a>
+  </footer>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="dialog-heading">
+      <p class="eyebrow">Panduan SIBI</p>
+      <button id="close" aria-label="Tutup panduan" autofocus>×</button>
+    </div>
+    <h2 id="guide-title">Satu langkah lebih dekat.</h2>
+    <ol class="instructions">
+      <li>Klik <b>Mulai kamera</b> dan izinkan akses kamera.</li>
+      <li>Tunjukkan satu isyarat. Tahan sebentar agar bentuk tangan terlihat stabil.</li>
+      <li>Jika muncul “Belum yakin”, coba ubah sudut tangan. Centang <b>Balik kiri–kanan untuk model</b> untuk mencoba orientasi sebaliknya. Pratinjau tetap seperti cermin.</li>
+      <li>Skor menunjukkan pilihan model untuk pose saat ini. Klik <b>Hentikan</b> untuk mematikan kamera.</li>
+    </ol>
+    <p class="eyebrow">Huruf dalam cakupan</p>
+    <div id="alphabet"></div>
+    <p>J dan Z memerlukan gerakan. Aplikasi ini mengenali satu huruf statis dalam sekali pembacaan.</p>
+    <a href="https://pkplk.kemendikdasmen.go.id/sibi/" target="_blank" rel="noopener noreferrer">Buka acuan SIBI</a>
+  </dialog>
+</body>
+</html>
