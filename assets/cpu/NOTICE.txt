@@ -1,0 +1,16 @@
+Deteksi tangan untuk browser tanpa WebGL 2
+
+TensorFlow.js core, converter, WASM backend 4.22.0 and hand-pose-detection 2.0.1
+Copyright Google LLC and the TensorFlow authors. Apache License 2.0, see ../LICENSE-MediaPipe.txt.
+https://github.com/tensorflow/tfjs
+https://github.com/tensorflow/tfjs-models/tree/master/hand-pose-detection
+
+hands.js is a bundled, minified build modified to preserve the image-space
+keypoint.z value used by the SIBI classifier. Source and build instructions
+are in tools/build-cpu.cjs. No build step is needed to deploy this site.
+
+MediaPipe Hands full models, TF.js format, version 1, Google (Apache 2.0)
+https://tfhub.dev/mediapipe/tfjs-model/handpose_3d/detector/full/1
+https://tfhub.dev/mediapipe/tfjs-model/handpose_3d/landmark/full/1
+The original model.json and weight shards are stored under detector/ and
+landmark/ respectively. The app loads these files from its own origin.

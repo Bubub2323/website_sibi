@@ -7,8 +7,6 @@
   <meta name="description" content="Latih 24 huruf statis SIBI lewat kamera. Pengenalan berlangsung di perangkatmu.">
   <title>SIBI — Ruang Eksplorasi</title>
   <link rel="stylesheet" href="./style.css">
-  <script defer src="./assets/vision.js"></script>
-  <script defer src="./assets/hand-assets.js"></script>
   <script defer src="./model-sibi.js"></script>
   <script defer src="./sibi.js"></script>
   <script defer src="./kamera.js"></script>
@@ -40,12 +38,12 @@
         <div class="controls">
           <button id="start" disabled>
             <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="13" rx="3"/><path d="m16 10 5-3v11l-5-3"/></svg>
-            <span id="start-label">Memuat model…</span>
+            <span id="start-label">Mulai kamera</span>
           </button>
           <button id="stop" class="glass" disabled>Hentikan</button>
           <label><input type="checkbox" id="mirror"> Balik kiri–kanan untuk model</label>
         </div>
-        <p id="status" role="status">Menyiapkan pengenalan huruf…</p>
+        <p id="status" role="status">Klik Mulai kamera untuk mencoba.</p>
         <noscript>Aktifkan JavaScript untuk menjalankan pengenalan huruf.</noscript>
       </section>
       <aside aria-label="Hasil pengenalan">

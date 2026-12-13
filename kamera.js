@@ -7,27 +7,72 @@ const context = frame.getContext('2d', {alpha:false, willReadFrequently:true});
 const localURL = 'http://127.0.0.1:8766';
 const localPage = ['127.0.0.1','localhost'].includes(location.hostname) &&
   ['5500','8765','8766'].includes(location.port) && location.protocol === 'http:';
-const localHint = 'WebGL tidak tersedia. Jalankan python3 server.py di folder AI_SIBI, lalu buka http://127.0.0.1:8766/.';
-let request;
+let request, preparing;
 
-// MediaPipe Web needs a WebGL texture even when inference uses the CPU.
-// Only local copies of the app may send pixels to the loopback helper.
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = src;
+    script.onload = resolve;
+    script.onerror = () => { script.remove(); reject(new Error('Gagal memuat ' + src)); };
+    document.head.append(script);
+  });
+}
+
+async function browserDetector() {
+  await Promise.all([
+    window.VisionSibi || loadScript('./assets/vision.js'),
+    window.SIBI_HAND || loadScript('./assets/hand-assets.js')
+  ]);
+  const web = await Sibi.loadDetector();
+  try {
+    web.detect(document.createElement('canvas'));
+    return {read: () => web.detect(frame).landmarks[0]};
+  } catch (err) {
+    web.close();
+    throw err;
+  }
+}
+
+// The standard MediaPipe runtime uploads frames as WebGL textures even on CPU.
+// This alternative uses only 2D canvas pixels and local WebAssembly files.
+async function cpuDetector() {
+  const {createHands} = await import('./assets/cpu/hands.js');
+  const hands = await createHands();
+  return {
+    async read(w, h) {
+      const [hand] = await hands.estimateHands(context.getImageData(0, 0, w, h),
+        {staticImageMode: true});
+      // TensorFlow.js reports x and depth in width units and y in height units.
+      return hand?.keypoints.map(({x, y, z}) => ({x:x/w, y:y/h, z:z/w}));
+    }
+  };
+}
+
 async function prepareDetector() {
-  const canvas = document.createElement('canvas');
-  if (canvas.getContext('webgl2')) {
+  try {
+    const probe = document.createElement('canvas').getContext('webgl2');
+    if (probe) {
+      probe.getExtension('WEBGL_lose_context')?.loseContext();
+      return await browserDetector();
+    }
+  } catch (err) {
+    console.warn('MediaPipe Web gagal, mencoba deteksi tanpa WebGL.', err);
+  }
+  // Only a local page may send frames to the existing Python helper.
+  if (localPage) {
     try {
-      const web = await Sibi.loadDetector();
-      canvas.width = canvas.height = 32;
-      web.detect(canvas);
-      return {read: () => web.detect(frame).landmarks[0]};
+      return await pythonDetector();
     } catch (err) {
-      if (!localPage) throw err;
-      console.warn('MediaPipe Web gagal, mencoba Python lokal.', err);
+      console.warn('Server lokal tidak tersedia.', err);
     }
   }
-  if (!localPage) throw new Error(localHint);
+  return cpuDetector();
+}
+
+async function pythonDetector() {
   const ready = await fetch(localURL + '/ready', {signal:AbortSignal.timeout(3000), redirect:'error'});
-  if (!ready.ok || !(await ready.json()).sibi) throw new Error(localHint);
+  if (!ready.ok || !(await ready.json()).sibi) throw new Error('Server SIBI belum siap');
   return {
     local:true,
     async read(w,h,signal) {
@@ -115,7 +160,7 @@ function closeCamera(message = 'Kamera dihentikan.') {
   byId('placeholder').hidden = false;
   text('badge', 'Pratinjau kamera');
   text('start-label', 'Mulai kamera');
-  start.disabled = !detector;
+  start.disabled = false;
   stop.disabled = true;
   reset();
   statusLine.textContent = message;
@@ -143,14 +188,23 @@ async function loop(id) {
   } catch (err) {
     if (job !== id) return;
     console.error(err);
-    closeCamera(detector.local ? 'Koneksi Python terputus. Jalankan python3 server.py lalu coba lagi.'
-      : 'Gambar gagal diproses. Muat ulang halaman untuk mencoba lagi.');
+    if (detector.local) {
+      detector = null;
+      closeCamera('Koneksi Python terputus. Klik Mulai kamera untuk mencoba lagi.');
+    } else {
+      predictionError();
+    }
   }
+}
+
+function predictionError() {
+  reset('Pengenalan huruf tidak tersedia');
+  statusLine.textContent = 'Kamera aktif, tetapi pengenalan huruf gagal. Periksa koneksi dan muat ulang halaman.';
 }
 
 async function startCamera() {
   if (!navigator.mediaDevices?.getUserMedia) {
-    statusLine.textContent = 'Kamera tidak tersedia. Buka halaman ini di Brave melalui localhost atau HTTPS.';
+    statusLine.textContent = 'Kamera tidak tersedia. Buka halaman ini melalui HTTPS atau localhost.';
     return;
   }
   const id = ++job;
@@ -177,34 +231,35 @@ async function startCamera() {
     byId('placeholder').hidden = true;
     text('badge','Kamera aktif');
     text('start-label','Mulai kamera');
-    statusLine.textContent = 'Tunjukkan satu tangan dan tahan sebentar.';
-    loop(id);
   } catch (err) {
     if (job !== id) return;
     closeCamera(err.name === 'NotAllowedError'
       ? 'Akses kamera ditolak. Izinkan kamera di pengaturan browser, lalu coba lagi.'
       : err.name === 'NotFoundError' ? 'Kamera tidak ditemukan. Sambungkan kamera lalu coba lagi.'
       : 'Kamera tidak dapat dibuka. Tutup aplikasi lain yang memakainya dan coba lagi.');
+    return;
+  }
+
+  // Keep the preview independent of model readiness and share pending loads
+  // when the user stops and starts again while files are still downloading.
+  statusLine.textContent = 'Kamera aktif. Menyiapkan pengenalan huruf…';
+  try {
+    if (!detector) {
+      preparing ??= prepareDetector().finally(() => { preparing = null; });
+      detector = await preparing;
+    }
+    if (job !== id) return;
+    statusLine.textContent = 'Tunjukkan satu tangan dan tahan sebentar.';
+    loop(id);
+  } catch (err) {
+    if (job !== id) return;
+    console.error(err);
+    predictionError();
   }
 }
 
-async function initialize() {
-  start.disabled = true;
-  try {
-    detector = await prepareDetector();
-    start.onclick = startCamera;
-    text('start-label','Mulai kamera');
-    statusLine.textContent = detector.local ? 'Model siap di Python lokal. Klik Mulai kamera.' : 'Model siap. Klik Mulai kamera untuk mencoba.';
-  } catch (err) {
-    console.error(err);
-    text('start-label','Coba lagi');
-    start.onclick = () => location.reload();
-    statusLine.textContent = localPage || err.message === localHint ? localHint : 'Model belum bisa dimuat. Pastikan semua file proyek lengkap.';
-  } finally {
-    start.disabled = false;
-  }
-}
+start.onclick = startCamera;
+start.disabled = false;
 stop.onclick = () => closeCamera();
 mirror.onchange = () => reset();
 window.addEventListener('pagehide', () => { if (!stop.disabled) closeCamera(); });
-initialize();
